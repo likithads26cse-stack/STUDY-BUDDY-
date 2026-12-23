@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyBuddy</title>
+<style>
+:root{--blue:#4568e8;--dark:#17213b;--bg:#f4f6fc;--muted:#69738b;--white:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--dark)}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:11px 16px;background:var(--blue);color:white;font-weight:700}
+button.secondary{background:#e9edff;color:#304bb4}button.danger{background:#ffe9e9;color:#b42318}
+input,textarea{width:100%;padding:12px;border:1px solid #d9deeb;border-radius:9px;background:white;margin:7px 0 14px}
+textarea{min-height:120px;resize:vertical}.hidden{display:none!important}
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:min(420px,100%);background:white;padding:30px;border-radius:18px;box-shadow:0 12px 40px #1b2b5515}
+.logo{font-size:27px;font-weight:800;color:var(--blue);margin-bottom:8px}.muted{color:var(--muted);line-height:1.5}
+.tabs{display:flex;gap:8px;margin:20px 0}.tabs button{flex:1}
+header{background:white;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px #17213b0b;position:sticky;top:0;z-index:2}
+header .logo{margin:0;font-size:22px}
+.layout{display:flex;max-width:1200px;margin:24px auto;padding:0 18px;gap:22px}
+nav{width:210px;flex-shrink:0;background:white;border-radius:15px;padding:12px;height:max-content}
+nav button{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;color:var(--dark)}
+nav button.active,nav button:hover{background:#edf0ff;color:#304bb4}
+main{flex:1;min-width:0}.panel{background:white;border-radius:15px;padding:22px;margin-bottom:18px;box-shadow:0 4px 18px #17213b08}
+h1{font-size:26px;margin:0 0 8px}h2{font-size:20px;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.stat{background:#f4f6ff;padding:18px;border-radius:12px}.stat strong{display:block;font-size:26px;color:var(--blue);margin-top:8px}
+.note,.file-card,.question{border:1px solid #e4e8f2;border-radius:11px;padding:14px;margin:10px 0}
+.note h3,.file-card h3{margin:0 0 7px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.small{font-size:13px;color:var(--muted)}.option{display:block;padding:10px;border:1px solid #e1e5ef;border-radius:9px;margin:8px 0;cursor:pointer}
+.option input{width:auto;margin:0 8px 0 0}.feedback{margin-top:12px;font-weight:bold}
+.quiz-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(120px,1fr) auto;gap:12px;align-items:end;margin:16px 0}
+.quiz-tools label{display:block;font-weight:700;font-size:14px}
+.quiz-tools select{width:100%;padding:12px;border:1px solid #d9deeb;border-radius:9px;background:white;margin:7px 0 0}
+.quiz-question{border:1px solid #e4e8f2;border-radius:11px;padding:16px;margin:12px 0}
+.quiz-question h3{font-size:16px;line-height:1.45;margin:0 0 12px}
+.quiz-question .source{font-size:13px;color:var(--muted);background:#f7f8fc;padding:10px;border-radius:8px;margin-top:10px}
+.correct{border-color:#20a36b;background:#effaf4}.incorrect{border-color:#d94a4a;background:#fff4f3}
+.status{padding:11px 13px;background:#f4f6ff;border-radius:9px;color:#304bb4;margin:12px 0;line-height:1.45}
+@media(max-width:700px){.quiz-tools{grid-template-columns:1fr}.quiz-tools button{width:100%}}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+@media(max-width:700px){.layout{display:block}nav{width:100%;display:flex;overflow-x:auto;margin-bottom:16px}nav button{white-space:nowrap;width:auto}header{padding:12px 16px}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<section id="authScreen" class="auth-wrap">
+ <div class="auth-card">
+  <div class="logo">📚 StudyBuddy</div>
+  <p class="muted">Your simple space to learn, save notes and practise.</p>
+  <div class="tabs">
+   <button id="loginTab" onclick="showAuth('login')">Login</button>
+   <button id="signupTab" class="secondary" onclick="showAuth('signup')">Sign Up</button>
+  </div>
+  <form id="authForm">
+   <label>Username</label><input id="username" required autocomplete="username" placeholder="Enter username">
+   <label>Password</label><input id="password" type="password" required minlength="4" autocomplete="current-password" placeholder="Enter password">
+   <button id="authSubmit" type="submit" style="width:100%">Login</button>
+  </form>
+  <p id="authMessage" class="small" aria-live="polite"></p>
+  <p class="small">Demo project: accounts are saved only in this browser on this device. Do not use a real or reused password.</p>
+ </div>
+</section>
+
+<div id="app" class="hidden">
+ <header><div class="logo">📚 StudyBuddy</div><div><span id="welcome" class="small"></span> <button class="secondary" onclick="logout()">Logout</button></div></header>
+ <div class="layout">
+  <nav>
+   <button class="active" data-page="dashboard" onclick="go('dashboard',this)">🏠 Dashboard</button>
+   <button data-page="notes" onclick="go('notes',this)">📝 Study Notes</button>
+   <button data-page="pdfs" onclick="go('pdfs',this)">📄 PDF Upload</button>
+   <button data-page="quiz" onclick="go('quiz',this)">🧠 Quiz</button>
+  </nav>
+  <main>
+   <section id="dashboard" class="page">
+    <div class="panel"><h1>Welcome to StudyBuddy! 👋</h1><p class="muted">Learn something new every day. Keep your study materials organised in one place.</p></div>
+    <div class="grid">
+     <div class="stat">Saved notes<strong id="noteCount">0</strong></div>
+     <div class="stat">Uploaded PDFs<strong id="pdfCount">0</strong></div>
+     <div class="stat">Quiz mode<strong>PDF</strong></div>
+    </div>
+    <div class="panel" style="margin-top:18px"><h2>Quick start</h2><p class="muted">Choose Study Notes to write notes, PDF Upload to keep documents, or Quiz to test your knowledge.</p></div>
+   </section>
+
+   <section id="notes" class="page hidden">
+    <div class="panel"><h1>Study Notes 📝</h1><p class="muted">Write and save your study notes.</p>
+     <form id="noteForm"><label>Note title</label><input id="noteTitle" required placeholder="Example: Mathematics - Unit 1">
+      <label>Write your note</label><textarea id="noteText" required placeholder="Type your notes here..."></textarea>
+      <button type="submit">Save Note</button>
+     </form>
+    </div>
+    <div class="panel"><h2>Your saved notes</h2><div id="notesList"></div></div>
+   </section>
+
+   <section id="pdfs" class="page hidden">
+    <div class="panel"><h1>PDF Upload 📄</h1><p class="muted">Choose a PDF from your computer. Your PDFs are stored in this browser.</p>
+     <label>Select PDF file</label><input id="pdfInput" type="file" accept="application/pdf,.pdf">
+     <p id="pdfStatus" class="small" aria-live="polite">Maximum recommended file size: 10 MB.</p>
+     <button onclick="uploadPDF()">Upload PDF</button>
+    </div>
+    <div class="panel"><h2>Your uploaded PDFs</h2><div id="pdfList"></div></div>
+   </section>
+
+   <section id="quiz" class="page hidden">
+    <div class="panel">
+     <h1>PDF Quiz Generator 🧠</h1>
+     <p class="muted">Choose one of your uploaded PDFs and StudyBuddy will create a practice quiz from its extracted text. Processing happens in this browser; no PDF content is sent to a server.</p>
+     <div class="quiz-tools">
+      <div><label for="quizPDF">Choose an uploaded PDF</label><select id="quizPDF"><option value="">Loading your PDFs…</option></select></div>
+      <div><label for="questionCount">Questions</label><select id="questionCount"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option></select></div>
+      <button id="generateQuizBtn" type="button" onclick="generatePDFQuiz()">Generate quiz</button>
+     </div>
+     <div id="quizStatus" class="status" role="status" aria-live="polite">Upload a text-based PDF first, then select it above.</div>
+     <form id="generatedQuizForm" class="hidden">
+      <div id="generatedQuestions"></div>
+      <div class="actions"><button type="submit">Submit answers</button><button type="button" class="secondary" onclick="resetGeneratedQuiz()">Try again</button></div>
+     </form>
+     <div id="generatedQuizResult" class="feedback" aria-live="polite"></div>
+    </div>
+   </section>
+  </main>
+ </div>
+ <footer>StudyBuddy • Learn • Save • Practise</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+if (window.pdfjsLib) { pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }
+let authMode = "login";
+let currentUser = "";
+let db;
+
+function showAuth(mode){
+ authMode=mode;
+ document.getElementById("authSubmit").textContent=mode==="login"?"Login":"Create Account";
+ document.getElementById("loginTab").className=mode==="login"?"":"secondary";
+ document.getElementById("signupTab").className=mode==="signup"?"":"secondary";
+ document.getElementById("authMessage").textContent="";
+}
+function users(){try{return JSON.parse(localStorage.getItem("studybuddy_users")||"{}")}catch(e){return {}}}
+document.getElementById("authForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const name=document.getElementById("username").value.trim();
+ const pass=document.getElementById("password").value;
+ const all=users();
+ if(!name||!pass)return;
+ if(authMode==="signup"){
+  if(all[name]){message("That username already exists. Please log in.");return}
+  all[name]=pass;localStorage.setItem("studybuddy_users",JSON.stringify(all));
+  message("Account created! You can now log in.");showAuth("login");
+ }else{
+  if(all[name]!==pass){message("Incorrect username or password.");return}
+  currentUser=name;sessionStorage.setItem("studybuddy_current",name);openApp();
+ }
+});
+function message(t){document.getElementById("authMessage").textContent=t}
+function key(suffix){return "studybuddy_"+currentUser+"_"+suffix}
+function openApp(){
+ document.getElementById("authScreen").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("welcome").textContent="Hi, "+currentUser;
+ refreshNotes();refreshPDFs();refreshQuizPDFOptions();updateCounts();go("dashboard",document.querySelector('[data-page="dashboard"]'));
+}
+function logout(){sessionStorage.removeItem("studybuddy_current");currentUser="";document.getElementById("app").classList.add("hidden");document.getElementById("authScreen").classList.remove("hidden");document.getElementById("authForm").reset()}
+function go(page,btn){
+ document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ if(page==="quiz")refreshQuizPDFOptions();
+}
+function getNotes(){try{return JSON.parse(localStorage.getItem(key("notes"))||"[]")}catch(e){return []}}
+document.getElementById("noteForm").addEventListener("submit",function(e){
+ e.preventDefault();let arr=getNotes();
+ arr.unshift({id:Date.now(),title:document.getElementById("noteTitle").value.trim(),body:document.getElementById("noteText").value.trim()});
+ localStorage.setItem(key("notes"),JSON.stringify(arr));this.reset();refreshNotes();updateCounts();
+});
+function refreshNotes(){
+ const el=document.getElementById("notesList"),arr=getNotes();el.innerHTML="";
+ if(!arr.length){el.textContent="No notes saved yet. Write your first note above.";return}
+ arr.forEach(n=>{
+  const card=document.createElement("div");card.className="note";
+  const h=document.createElement("h3");h.textContent=n.title;
+  const p=document.createElement("p");p.style.whiteSpace="pre-wrap";p.textContent=n.body;
+  const b=document.createElement("button");b.className="danger";b.textContent="Delete";b.onclick=()=>{localStorage.setItem(key("notes"),JSON.stringify(getNotes().filter(x=>x.id!==n.id)));refreshNotes();updateCounts()};
+  card.append(h,p,b);el.append(card);
+ });
+}
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open("StudyBuddyFiles",1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("pdfs"))req.result.createObjectStore("pdfs",{keyPath:"id",autoIncrement:true})};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function pdfTransaction(mode,action){
+ const database=db||await openDB();db=database;
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction("pdfs",mode),store=tx.objectStore("pdfs");
+  let req=action(store);if(req){req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}else{tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error)}
+ });
+}
+async function uploadPDF(){
+ const input=document.getElementById("pdfInput"),file=input.files[0],status=document.getElementById("pdfStatus");
+ if(!file){status.textContent="Please select a PDF first.";return}
+ if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){status.textContent="Please select a PDF file.";return}
+ if(file.size>10*1024*1024){status.textContent="This demo accepts PDFs up to 10 MB.";return}
+ try{
+  await pdfTransaction("readwrite",s=>s.add({owner:currentUser,name:file.name,blob:file,created:Date.now()}));
+  status.textContent="PDF uploaded successfully!";input.value="";refreshPDFs();refreshQuizPDFOptions();updateCounts();
+ }catch(e){status.textContent="Upload failed. Your browser storage may be full or unavailable."}
+}
+async function refreshPDFs(){
+ const el=document.getElementById("pdfList");el.innerHTML="";
+ try{
+  const all=await pdfTransaction("readonly",s=>s.getAll());
+  const mine=all.filter(f=>f.owner===currentUser);
+  if(!mine.length){el.textContent="No PDFs uploaded yet.";return}
+  mine.forEach(f=>{
+   const card=document.createElement("div");card.className="file-card";
+   const h=document.createElement("h3");h.textContent="📄 "+f.name;
+   const open=document.createElement("button");open.textContent="Open PDF";open.onclick=()=>{const url=URL.createObjectURL(f.blob);const w=window.open(url,"_blank");if(!w)alert("Allow pop-ups to open the PDF.")};
+   const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{await pdfTransaction("readwrite",s=>s.delete(f.id));refreshPDFs();refreshQuizPDFOptions();updateCounts()};
+   const actions=document.createElement("div");actions.className="actions";actions.append(open,del);card.append(h,actions);el.append(card);
+  });
+ }catch(e){el.textContent="Could not load PDFs in this browser."}
+}
+async function updateCounts(){
+ document.getElementById("noteCount").textContent=getNotes().length;
+ try{const all=await pdfTransaction("readonly",s=>s.getAll());document.getElementById("pdfCount").textContent=all.filter(f=>f.owner===currentUser).length}catch(e){document.getElementById("pdfCount").textContent="0"}
+}
+let activeGeneratedQuestions = [];
+
+function setQuizStatus(text) {
+ document.getElementById("quizStatus").textContent = text;
+}
+async function listPDFRecords() {
+ const all = await pdfTransaction("readonly", s => s.getAll());
+ return all.filter(f => f.owner === currentUser).sort((a,b) => (b.created||0)-(a.created||0));
+}
+async function refreshQuizPDFOptions() {
+ const select = document.getElementById("quizPDF");
+ if (!select) return;
+ try {
+  const records = await listPDFRecords();
+  const previous = select.value;
+  select.innerHTML = "";
+  if (!records.length) {
+   const opt = document.createElement("option"); opt.value = ""; opt.textContent = "No PDFs uploaded yet";
+   select.append(opt); setQuizStatus("Upload a PDF in the PDF Upload section to get started."); return;
+  }
+  const first = document.createElement("option"); first.value = ""; first.textContent = "Select a PDF…"; select.append(first);
+  records.forEach(file => {
+   const opt = document.createElement("option"); opt.value = String(file.id); opt.textContent = file.name; select.append(opt);
+  });
+  if (records.some(f => String(f.id) === previous)) select.value = previous;
+  else select.value = String(records[0].id);
+  setQuizStatus("Ready. Select a PDF and choose how many questions to generate.");
+ } catch (err) {
+  setQuizStatus("Could not read your saved PDFs. Please refresh the page and try again.");
+ }
+}
+async function extractPDFText(fileRecord) {
+ if (!window.pdfjsLib) throw new Error("The PDF reader library could not load. Check your internet connection, reload the page, and try again.");
+ const bytes = await fileRecord.blob.arrayBuffer();
+ const pdf = await pdfjsLib.getDocument({data: bytes}).promise;
+ let pages = [];
+ for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+  const page = await pdf.getPage(pageNo);
+  const content = await page.getTextContent();
+  const line = content.items.map(item => item.str).join(" ").replace(/\s+/g, " ").trim();
+  if (line) pages.push(line);
+ }
+ return {text: pages.join("\n"), pageCount: pdf.numPages, textPages: pages.length};
+}
+const quizStopWords = new Set(("about above after again against all also among an and any are around as at be because been before being between both but by can could did do does each either enough especially etc for from further had has have having he her here hers herself him himself his how however i if in into is it its itself just may me might more most much must my myself neither no nor not of off on once one only or other our ours ourselves out over own per same she should since so some such than that the their theirs them themselves then there these they this those through to too under until up upon us very was we were what when where which while who whom why will with within without would you your yours").split(" "));
+function cleanTerm(term) {
+ return term.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9%.-]+$/g, "").trim();
+}
+function candidateTerms(sentence) {
+ const words = sentence.match(/\b[A-Za-z][A-Za-z0-9-]{3,}\b/g) || [];
+ const unique = [];
+ words.forEach(word => {
+  const clean = cleanTerm(word), lower = clean.toLowerCase();
+  if (clean.length >= 5 && !quizStopWords.has(lower) && !/^\d+$/.test(clean) && !unique.some(x => x.toLowerCase() === lower)) unique.push(clean);
+ });
+ // Prefer specific, longer terms; avoid choosing the same answer repeatedly.
+ return unique.sort((a,b) => b.length-a.length).slice(0,5);
+}
+function splitStudySentences(text) {
+ return text.replace(/([.!?])\s+(?=[A-Z0-9])/g, "$1\n")
+  .split(/\n+/).map(s => s.replace(/\s+/g," ").trim())
+  .filter(s => s.length >= 45 && s.length <= 500 && /[A-Za-z]{3}/.test(s));
+}
+function buildQuestions(text, wanted) {
+ const sentences = splitStudySentences(text);
+ if (sentences.length < 3) return [];
+ const sentenceData = sentences.map(sentence => ({sentence, terms:candidateTerms(sentence)})).filter(x => x.terms.length);
+ const allTerms = [...new Set(sentenceData.flatMap(x => x.terms))];
+ const questions = [], usedAnswers = new Set();
+ // Choose sentences spread across the document instead of only the first pages.
+ const pool = sentenceData.filter(x => x.terms.length);
+ const step = Math.max(1, Math.floor(pool.length / Math.max(wanted,1)));
+ for (let i=0; i<pool.length && questions.length<wanted; i+=step) {
+  const item = pool[i];
+  const answer = item.terms.find(t => !usedAnswers.has(t.toLowerCase()));
+  if (!answer) continue;
+  const distractors = allTerms.filter(t => t.toLowerCase() !== answer.toLowerCase() && !item.sentence.toLowerCase().includes(t.toLowerCase()));
+  const chosen = [];
+  for (const term of distractors) {
+   if (!chosen.some(x=>x.toLowerCase()===term.toLowerCase())) chosen.push(term);
+   if (chosen.length===3) break;
+  }
+  if (chosen.length < 3) continue;
+  usedAnswers.add(answer.toLowerCase());
+  const options = [answer, ...chosen].sort(() => Math.random() - .5);
+  const blanked = item.sentence.replace(new RegExp("\\b"+answer.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"), "________");
+  questions.push({prompt:"Complete the statement using the term that best fits the PDF excerpt:", excerpt:item.sentence, blanked, answer, options});
+ }
+ return questions;
+}
+async function generatePDFQuiz() {
+ const select = document.getElementById("quizPDF"), fileId = Number(select.value);
+ const button = document.getElementById("generateQuizBtn");
+ if (!fileId) { setQuizStatus("Please select an uploaded PDF first."); return; }
+ button.disabled = true; button.textContent = "Reading PDF…";
+ document.getElementById("generatedQuizForm").classList.add("hidden");
+ document.getElementById("generatedQuizResult").textContent = "";
+ setQuizStatus("Extracting text from your PDF. Larger documents may take a moment.");
+ try {
+  const records = await listPDFRecords(), record = records.find(f => f.id === fileId);
+  if (!record) throw new Error("That PDF could not be found. Refresh your uploaded PDF list and try again.");
+  const extracted = await extractPDFText(record);
+  if (!extracted.text.trim()) throw new Error("No selectable text was found. This may be a scanned/image-only PDF. Browser-only text extraction cannot read scanned pages without OCR.");
+  const count = Number(document.getElementById("questionCount").value) || 10;
+  const questions = buildQuestions(extracted.text, count);
+  if (!questions.length) throw new Error("There is not enough extractable sentence text to build a reliable quiz. Try a text-based PDF with more paragraph content.");
+  activeGeneratedQuestions = questions;
+  renderGeneratedQuestions(questions);
+  document.getElementById("generatedQuizForm").classList.remove("hidden");
+  setQuizStatus("Created "+questions.length+" questions from “"+record.name+"” ("+extracted.pageCount+" pages; "+extracted.textPages+" pages contained selectable text). Questions are based on sentences extracted from this PDF.");
+ } catch (err) {
+  setQuizStatus(err.message || "Something went wrong while generating the quiz.");
+ } finally {
+  button.disabled = false; button.textContent = "Generate quiz";
+ }
+}
+function renderGeneratedQuestions(questions) {
+ const container = document.getElementById("generatedQuestions");
+ container.innerHTML = "";
+ questions.forEach((q,index) => {
+  const card = document.createElement("div"); card.className = "quiz-question"; card.dataset.index = index;
+  const title = document.createElement("h3"); title.textContent = (index+1)+". "+q.prompt;
+  const excerpt = document.createElement("div"); excerpt.className = "source"; excerpt.textContent = q.blanked;
+  card.append(title,excerpt);
+  q.options.forEach((option,j) => {
+   const label = document.createElement("label"); label.className = "option";
+   const radio = document.createElement("input"); radio.type = "radio"; radio.name = "generatedQ"+index; radio.value = option;
+   label.append(radio,document.createTextNode(" "+option)); card.append(label);
+  });
+  container.append(card);
+ });
+}
+document.getElementById("generatedQuizForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ let score = 0;
+ activeGeneratedQuestions.forEach((q,index) => {
+  const chosen = this.querySelector('input[name="generatedQ'+index+'"]:checked');
+  const card = this.querySelector('.quiz-question[data-index="'+index+'"]');
+  card.querySelectorAll("label.option").forEach(label => {
+   const input = label.querySelector("input");
+   if (input.value === q.answer) label.classList.add("correct");
+   if (input.checked && input.value !== q.answer) label.classList.add("incorrect");
+   input.disabled = true;
+  });
+  if (chosen && chosen.value === q.answer) score++;
+ });
+ document.getElementById("generatedQuizResult").textContent = "Your score: "+score+" / "+activeGeneratedQuestions.length+" — "+(score===activeGeneratedQuestions.length?"Excellent work! 🎉":score>=Math.ceil(activeGeneratedQuestions.length*.6)?"Good job! Keep practising.":"Keep learning. Review the highlighted correct answers and try again.");
+ this.querySelector('button[type="submit"]').disabled = true;
+});
+function resetGeneratedQuiz() {
+ if (!activeGeneratedQuestions.length) return;
+ renderGeneratedQuestions(activeGeneratedQuestions);
+ document.getElementById("generatedQuizResult").textContent = "";
+ document.querySelector('#generatedQuizForm button[type="submit"]').disabled = false;
+}
+
+const savedUser=sessionStorage.getItem("studybuddy_current");
+if(savedUser&&users()[savedUser]){currentUser=savedUser;openApp()}
+</script>
+</body>
+</html>
